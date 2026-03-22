@@ -1,0 +1,511 @@
+import React, { useState, useEffect } from "react";
+import axios from "axios";
+
+const btn = {
+  base: {
+    border: "none",
+    borderRadius: "8px",
+    fontWeight: "600",
+    cursor: "pointer",
+    fontSize: "0.85rem",
+    padding: "0.45rem 1.1rem",
+    transition: "all 0.2s",
+  },
+  delete: {
+    background: "linear-gradient(135deg, #ef4444, #f97316)",
+    color: "white",
+    boxShadow: "0 2px 8px rgba(239,68,68,0.3)",
+  },
+  add: {
+    background: "linear-gradient(135deg, #0891b2, #10b981)",
+    color: "white",
+    boxShadow: "0 4px 14px rgba(8,145,178,0.35)",
+    padding: "0.85rem",
+    width: "100%",
+    fontSize: "0.95rem",
+  },
+};
+
+const Users = () => {
+  const [userName, setUserName] = useState("");
+  const [userEmail, setUserEmail] = useState("");
+  const [userPassword, setUserPassword] = useState("");
+  const [userAddress, setUserAddress] = useState("");
+  const [userRole, setUserRole] = useState("customer");
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [search, setSearch] = useState("");
+
+  const headers = { Authorization: `Bearer ${localStorage.getItem("token")}` };
+
+  const fetchUsers = async () => {
+    setLoading(true);
+    try {
+      const response = await axios.get("http://localhost:3000/api/users", {
+        headers,
+      });
+      if (response.data.success) setUsers(response.data.users);
+    } catch (err) {
+      alert("An error occurred while fetching users");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!userName.trim()) return alert("Name is required");
+    if (!userEmail.trim()) return alert("Email is required");
+    if (!userPassword.trim()) return alert("Password is required");
+    try {
+      const response = await axios.post(
+        "http://localhost:3000/api/users/add",
+        {
+          name: userName,
+          email: userEmail,
+          password: userPassword,
+          address: userAddress,
+          role: userRole,
+        },
+        { headers },
+      );
+      if (response.data.success) {
+        setUserName("");
+        setUserEmail("");
+        setUserPassword("");
+        setUserAddress("");
+        setUserRole("customer");
+        fetchUsers();
+      } else alert("Failed to add user");
+    } catch (err) {
+      alert("An error occurred");
+    }
+  };
+
+  const handleDelete = async (userId) => {
+    if (!window.confirm("Are you sure you want to delete this user?")) return;
+    try {
+      const response = await axios.delete(
+        `http://localhost:3000/api/users/${userId}`,
+        { headers },
+      );
+      if (response.data.success) fetchUsers();
+      else alert("Failed to delete user");
+    } catch (err) {
+      alert("An error occurred");
+    }
+  };
+
+  const filtered = users.filter((u) =>
+    u.name?.toLowerCase().startsWith(search.toLowerCase()),
+  );
+
+  const inputStyle = {
+    width: "100%",
+    padding: "0.75rem 1rem",
+    border: "1.5px solid #e2e8f0",
+    borderRadius: "10px",
+    fontSize: "0.9rem",
+    outline: "none",
+    color: "#0f172a",
+    background: "#f8fafc",
+    boxSizing: "border-box",
+    transition: "border 0.2s",
+  };
+
+  return (
+    <div style={{ padding: "2rem", background: "#f1f5f9", minHeight: "100vh" }}>
+      <div style={{ marginBottom: "2rem" }}>
+        <h1
+          style={{
+            fontSize: "1.75rem",
+            fontWeight: "700",
+            color: "#0f172a",
+            margin: 0,
+          }}
+        >
+          User Management
+        </h1>
+        <p
+          style={{
+            color: "#64748b",
+            fontSize: "0.875rem",
+            marginTop: "0.25rem",
+          }}
+        >
+          Add and manage your users
+        </p>
+      </div>
+
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "1fr 2fr",
+          gap: "1.5rem",
+          alignItems: "start",
+        }}
+      >
+        {/* Form Card */}
+        <div
+          style={{
+            background: "white",
+            borderRadius: "20px",
+            padding: "1.75rem",
+            boxShadow: "0 4px 24px rgba(0,0,0,0.06)",
+            border: "1px solid #e2e8f0",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "0.75rem",
+              marginBottom: "1.5rem",
+            }}
+          >
+            <div
+              style={{
+                width: "40px",
+                height: "40px",
+                background: "linear-gradient(135deg, #0891b2, #10b981)",
+                borderRadius: "12px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: "white",
+                fontSize: "1.2rem",
+                boxShadow: "0 4px 12px rgba(8,145,178,0.3)",
+              }}
+            >
+              +
+            </div>
+            <div>
+              <h2
+                style={{
+                  fontSize: "1rem",
+                  fontWeight: "700",
+                  color: "#0f172a",
+                  margin: 0,
+                }}
+              >
+                Add User
+              </h2>
+              <p style={{ fontSize: "0.78rem", color: "#94a3b8", margin: 0 }}>
+                Fill in the details below
+              </p>
+            </div>
+          </div>
+
+          <div
+            style={{ display: "flex", flexDirection: "column", gap: "1rem" }}
+          >
+            {[
+              {
+                label: "Name",
+                placeholder: "Enter name",
+                value: userName,
+                onChange: setUserName,
+                type: "text",
+              },
+              {
+                label: "Email",
+                placeholder: "Enter email",
+                value: userEmail,
+                onChange: setUserEmail,
+                type: "email",
+              },
+              {
+                label: "Address",
+                placeholder: "Enter address",
+                value: userAddress,
+                onChange: setUserAddress,
+                type: "text",
+              },
+              {
+                label: "Password",
+                placeholder: "Enter password",
+                value: userPassword,
+                onChange: setUserPassword,
+                type: "password",
+              },
+            ].map(({ label, placeholder, value, onChange, type }) => (
+              <div key={label}>
+                <label
+                  style={{
+                    display: "block",
+                    fontSize: "0.78rem",
+                    fontWeight: "600",
+                    color: "#64748b",
+                    marginBottom: "0.4rem",
+                    textTransform: "uppercase",
+                    letterSpacing: "0.6px",
+                  }}
+                >
+                  {label}
+                </label>
+                <input
+                  type={type}
+                  placeholder={placeholder}
+                  value={value}
+                  onChange={(e) => onChange(e.target.value)}
+                  style={inputStyle}
+                  onFocus={(e) => (e.target.style.borderColor = "#0891b2")}
+                  onBlur={(e) => (e.target.style.borderColor = "#e2e8f0")}
+                />
+              </div>
+            ))}
+
+            <div>
+              <label
+                style={{
+                  display: "block",
+                  fontSize: "0.78rem",
+                  fontWeight: "600",
+                  color: "#64748b",
+                  marginBottom: "0.4rem",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.6px",
+                }}
+              >
+                Role
+              </label>
+              <select
+                value={userRole}
+                onChange={(e) => setUserRole(e.target.value)}
+                style={{ ...inputStyle, cursor: "pointer" }}
+              >
+                <option value="customer">Customer</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+
+            <button
+              onClick={handleSubmit}
+              style={{ ...btn.base, ...btn.add }}
+              onMouseEnter={(e) =>
+                (e.currentTarget.style.transform = "translateY(-2px)")
+              }
+              onMouseLeave={(e) =>
+                (e.currentTarget.style.transform = "translateY(0)")
+              }
+            >
+              + Add User
+            </button>
+          </div>
+        </div>
+
+        {/* Table Card */}
+        <div
+          style={{
+            background: "white",
+            borderRadius: "20px",
+            padding: "1.75rem",
+            boxShadow: "0 4px 24px rgba(0,0,0,0.06)",
+            border: "1px solid #e2e8f0",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              marginBottom: "1.25rem",
+            }}
+          >
+            <h2
+              style={{
+                fontSize: "1rem",
+                fontWeight: "700",
+                color: "#0f172a",
+                margin: 0,
+              }}
+            >
+              All Users
+            </h2>
+            <span
+              style={{
+                background: "linear-gradient(135deg, #0891b2, #10b981)",
+                color: "white",
+                fontSize: "0.78rem",
+                fontWeight: "600",
+                padding: "0.25rem 0.75rem",
+                borderRadius: "20px",
+              }}
+            >
+              {filtered.length} total
+            </span>
+          </div>
+
+          {/* Search Bar */}
+          <input
+            type="text"
+            placeholder="Search users..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            style={{
+              ...inputStyle,
+              marginBottom: "1.25rem",
+              boxShadow: "0 1px 4px rgba(0,0,0,0.04)",
+            }}
+            onFocus={(e) => (e.target.style.borderColor = "#0891b2")}
+            onBlur={(e) => (e.target.style.borderColor = "#e2e8f0")}
+          />
+
+          {loading ? (
+            <div
+              style={{ textAlign: "center", padding: "3rem", color: "#94a3b8" }}
+            >
+              <div style={{ fontSize: "1.5rem", marginBottom: "0.5rem" }}>
+                ⏳
+              </div>
+              <p>Loading users...</p>
+            </div>
+          ) : filtered.length === 0 ? (
+            <div
+              style={{
+                textAlign: "center",
+                padding: "3rem 1rem",
+                color: "#94a3b8",
+              }}
+            >
+              <div style={{ fontSize: "3rem", marginBottom: "0.75rem" }}>
+                👥
+              </div>
+              <p
+                style={{
+                  fontSize: "0.95rem",
+                  fontWeight: "600",
+                  color: "#64748b",
+                }}
+              >
+                No users yet
+              </p>
+              <p style={{ fontSize: "0.85rem", marginTop: "0.25rem" }}>
+                Add your first user to get started
+              </p>
+            </div>
+          ) : (
+            <table
+              style={{
+                width: "100%",
+                borderCollapse: "collapse",
+                fontSize: "0.88rem",
+              }}
+            >
+              <thead>
+                <tr
+                  style={{
+                    background: "linear-gradient(135deg, #f0f9ff, #f0fdf4)",
+                  }}
+                >
+                  {["S No", "Name", "Email", "Address", "Role", "Actions"].map(
+                    (h) => (
+                      <th
+                        key={h}
+                        style={{
+                          padding: "0.85rem 1rem",
+                          textAlign: "left",
+                          color: "#64748b",
+                          fontWeight: "700",
+                          borderBottom: "2px solid #e2e8f0",
+                          fontSize: "0.78rem",
+                          textTransform: "uppercase",
+                          letterSpacing: "0.5px",
+                        }}
+                      >
+                        {h}
+                      </th>
+                    ),
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((user, index) => (
+                  <tr
+                    key={user._id}
+                    style={{
+                      borderBottom: "1px solid #f1f5f9",
+                      transition: "background 0.15s",
+                    }}
+                    onMouseEnter={(e) =>
+                      (e.currentTarget.style.background = "#f8fafc")
+                    }
+                    onMouseLeave={(e) =>
+                      (e.currentTarget.style.background = "transparent")
+                    }
+                  >
+                    <td style={{ padding: "0.85rem 1rem" }}>
+                      <span
+                        style={{
+                          background:
+                            "linear-gradient(135deg, #e0f2fe, #d1fae5)",
+                          color: "#0891b2",
+                          fontWeight: "700",
+                          fontSize: "0.8rem",
+                          padding: "0.2rem 0.6rem",
+                          borderRadius: "6px",
+                        }}
+                      >
+                        {index + 1}
+                      </span>
+                    </td>
+                    <td
+                      style={{
+                        padding: "0.85rem 1rem",
+                        color: "#0f172a",
+                        fontWeight: "600",
+                      }}
+                    >
+                      {user.name}
+                    </td>
+                    <td style={{ padding: "0.85rem 1rem", color: "#64748b" }}>
+                      {user.email}
+                    </td>
+                    <td style={{ padding: "0.85rem 1rem", color: "#64748b" }}>
+                      {user.address || "—"}
+                    </td>
+                    <td style={{ padding: "0.85rem 1rem" }}>
+                      <span
+                        style={{
+                          background:
+                            user.role === "admin" ? "#ede9fe" : "#f0fdf4",
+                          color: user.role === "admin" ? "#6366f1" : "#16a34a",
+                          padding: "0.2rem 0.6rem",
+                          borderRadius: "6px",
+                          fontSize: "0.82rem",
+                          fontWeight: "700",
+                        }}
+                      >
+                        {user.role}
+                      </span>
+                    </td>
+                    <td style={{ padding: "0.85rem 1rem" }}>
+                      <button
+                        onClick={() => handleDelete(user._id)}
+                        style={{ ...btn.base, ...btn.delete }}
+                        onMouseEnter={(e) =>
+                          (e.currentTarget.style.transform = "translateY(-1px)")
+                        }
+                        onMouseLeave={(e) =>
+                          (e.currentTarget.style.transform = "translateY(0)")
+                        }
+                      >
+                        🗑 Delete
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Users;
